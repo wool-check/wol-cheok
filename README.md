@@ -1,2 +1,0 @@
-# wol-cheok
-wol-cheok!
