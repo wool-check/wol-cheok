@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>워어어어얼척-!</title>
+<style>
+@font-face{font-family:"Galmuri11";src:url(fonts/Galmuri11.woff2) format("woff2");font-weight:normal}
+@font-face{font-family:"Galmuri11";src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-weight:bold}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d3e6b;font-family:"Galmuri11","DungGeunMo","NeoDunggeunmo",monospace;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;image-rendering:pixelated}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,20,40,.55);padding:16px;box-sizing:border-box}
+#ov.hide{display:none}
+.card{background:#1a1c2c;border:4px solid #f4f4f4;box-shadow:6px 6px 0 #000;padding:20px;max-width:380px;width:100%;box-sizing:border-box;text-align:center}
+h1{margin:0 0 8px;font-size:28px}h2{margin:0 0 4px}
+.sub{opacity:.85;font-size:14px;line-height:1.8}
+.score{font-size:44px;font-weight:800;margin:6px 0;color:#ffcd75}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:2px dashed #3b4466;font-size:15px}
+button{font:inherit;font-size:20px;font-weight:800;border:4px solid #000;padding:12px;width:100%;margin-top:16px;background:#ef7d57;color:#fff;cursor:pointer;box-shadow:4px 4px 0 #000}
+button:active{transform:translate(4px,4px);box-shadow:none}
+button.alt{background:#3b4466;font-size:16px;padding:10px}
+.card{max-height:100%;overflow:auto}
+.pick{display:flex;gap:10px;margin-top:14px}
+.pc{flex:1;border:4px solid #3b4466;padding:8px;cursor:pointer}
+.pc.on{border-color:#ffcd75;background:#2a2d45}
+.pc canvas{display:block;margin:0 auto 6px;width:64px;height:auto;image-rendering:pixelated}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.it{border:3px solid;background:#2a2d45;padding:6px 4px;font-size:12px;line-height:1.4}
+.it canvas{display:block;margin:0 auto 4px;width:64px;height:64px;image-rendering:pixelated}
+.it .nm{word-break:keep-all}.it .pt{color:#ffcd75}
+.it{cursor:pointer}.it:active{transform:translate(2px,2px)}
+#dt{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px;box-sizing:border-box;z-index:10}
+#dt.hide{display:none}
+.dcard{background:#1a1c2c;border:5px solid;box-shadow:6px 6px 0 #000;width:min(86vw,320px);padding:16px 10px;text-align:center;box-sizing:border-box}
+.dcard canvas{display:block;margin:8px auto 0;width:260px;max-width:100%;height:auto;image-rendering:pixelated}
+.dcard .rk{font-size:16px;font-weight:bold}.dcard .nm{font-size:22px;font-weight:bold;margin-top:8px;word-break:keep-all}
+.dcard .inf{font-size:13px;color:#c8d0d8;margin-top:6px}.dcard .ln{font-size:15px;font-weight:bold;color:#fff6c8;margin-top:10px;word-break:keep-all}
+.dcard .pt{font-size:30px;font-weight:bold;color:#ffcd75;margin-top:8px}.dcard .sm{font-size:12px;opacity:.75;margin-top:6px}
+#ld{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#7a6fd0,#3b2f7a 55%,#1a1c2c);transition:opacity .4s}
+#ld.done{opacity:0;pointer-events:none}
+#ldc{width:126px;height:119px;image-rendering:pixelated;animation:ldbob 1s steps(2) infinite}
+@keyframes ldbob{50%{transform:translateY(-7px)}}
+.ldt{margin-top:18px;font-size:16px;font-weight:bold;text-shadow:2px 0 #1a1c2c,-2px 0 #1a1c2c,0 2px #1a1c2c,0 -2px #1a1c2c}
+.ldt::after{content:'...';display:inline-block;width:1.5em;text-align:left;animation:lddot 1.2s steps(4) infinite;overflow:hidden;vertical-align:bottom}
+@keyframes lddot{from{width:0}to{width:1.5em}}
+.ldb{margin-top:10px;width:160px;height:10px;border:3px solid #1a1c2c;background:#2a2d45}
+.ldb i{display:block;height:100%;width:0;background:#ffcd75;transition:width .2s}
+#ldp{margin-top:6px;font-size:12px;font-weight:bold;opacity:.8}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ld"><canvas id="ldc" width="126" height="119"></canvas><div class="ldt">불러오는 중</div><div class="ldb"><i id="ldbar"></i></div><div id="ldp">0%</div></div>
+<div id="ov" class="hide"></div>
+<div id="dt" class="hide"></div>
+<script>
+// =====================================================================
+//  이미지 교체 방법
+//  이 파일과 같은 폴더에 sprites 폴더를 만들고 아래 이름으로 PNG를 넣으면
+//  기본 도트 그림 대신 그 파일을 사용합니다(투명 배경, 1배 크기 도트 그림).
+//    sprites/person1.png       플레이어 1 (발끝이 이미지 맨 아래 가운데)
+//    sprites/person2.png       플레이어 2
+//    sprites/bobber.png        찌   (위에서 5번째 줄이 수면에 닿는 높이)
+//    sprites/fish_<id>.png     어종 (id는 아래 SP 목록 참고, 예: fish_chamdom.png)
+//  인물 그림을 바꾸면 아래 PLAYERS의 hand(두 손을 모은 픽셀 좌표)를 새 그림에 맞춰 주세요.
+// =====================================================================
+const CFG={rod:26,pscale:.7}; // pscale = 인물 이미지 크기(1 = 원래 크기)
+
+// =====================================================================
+//  효과음: sounds 폴더에 아래 이름의 파일을 넣으면 그 순간에 재생됩니다(없으면 조용히 넘어감).
+//  확장자를 바꾸려면 오른쪽 파일 이름을 고치세요(.mp3 / .wav / .ogg 모두 가능).
+//  vol = 음량(0~1)
+// =====================================================================
+const SOUNDS={
+ cast:  {file:'cast.mp3',   vol:.8},  // 찌 던질 때
+ splash:{file:'splash.mp3', vol:.7},  // 찌가 물에 떨어질 때
+ nibble:{file:'nibble.mp3', vol:.5},  // 찌가 툭툭(가짜 입질)
+ bite:  {file:'bite.mp3',   vol:1},   // 찌가 쑥(진짜 입질)
+ tap:   {file:'tap.mp3',    vol:.6},  // 연타 한 번
+ catch: {file:'catch.mp3',  vol:1},   // 낚기 성공
+ legend:{file:'legend.mp3', vol:1},   // 전설 등급 낚기 성공
+ escape:{file:'escape.mp3', vol:.8},  // 놓침·도망
+ end:   {file:'end.mp3',    vol:1},   // 시간 종료
+ bgm:   {file:'bgm.mp3',    vol:.4},  // 배경음(반복)
+};
+const AUD={};
+for(const k in SOUNDS){const a=new Audio('sounds/'+SOUNDS[k].file);a.preload='auto';a.volume=SOUNDS[k].vol;a.onerror=()=>delete AUD[k];AUD[k]=a}
+// 같은 소리가 겹쳐도(연타) 끊기지 않게 복제해서 재생
+function sfx(k){const a=AUD[k];if(!a)return;const c=a.cloneNode();c.volume=a.volume;c.play().catch(()=>{})}
+function bgm(on){const a=AUD.bgm;if(!a)return;a.loop=true;if(on){a.currentTime=0;a.play().catch(()=>{})}else a.pause()}
+// rod: 낚싯대 이미지(sprites/<rod>.png). 인물 이미지와 같은 크기·같은 좌표로 그려진 그림이면 그대로 겹친다.
+// img: 큰 PNG(예: 1080×1920)를 쓸 때의 정보 — 모두 원본 이미지의 픽셀 좌표
+//   px = 도트 한 칸의 크기, ox/oy = 도트 격자 시작점, foot = 발끝(가운데, 맨 아래), tip = 낚싯대 끝(줄이 시작되는 곳)
+//   hand = 낚싯대 이미지가 없을 때 기본 낚싯대를 쥐는 손 위치
+// lines: 그 등급을 낚았을 때 결과 카드에 나오는 대사(아이템에 문구가 없을 때만)
+const PLAYERS=[
+ {id:'p1',name:'Host',art:'person1',rod:'person1-1',hand:[8,16],
+  lines:{common:'와-! 그냥 물고기를 낚았어. 뭐야. 재미없다.'},lineCol:'#FFCF23',bobber:'bobber_1',catchImg:'Legend_catch_1',
+  img:{px:9,ox:5,oy:5,foot:[531,1193],tip:[518,847],hand:[531,995]}},
+ {id:'p2',name:'Guest',art:'person2',rod:'person2-1',hand:[8,16],
+  lines:{common:'와-! 그냥 물고기를 낚았어.'},bobber:'bobber_2',catchImg:'Legend_catch_2',
+  img:{px:9,ox:5,oy:5,foot:[527,1193],tip:[469,847],hand:[527,995]}},
+];
+let player=PLAYERS[+localStorage.getItem('fishing-player')||0]||PLAYERS[0];
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const buf=document.createElement('canvas'),g=buf.getContext('2d');
+let W,H,P,PD,DPR,BW,BH;
+// PD = 버퍼 1픽셀이 차지하는 실제 화면 픽셀 수(정수). 정수여야 도트가 고르게 보인다.
+// P  = 같은 값을 CSS 픽셀로 환산한 것(글자·HUD 위치 계산용)
+function resize(){
+ DPR=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+ PD=Math.max(2,Math.floor(Math.min(cv.width,cv.height)/160));P=PD/DPR;
+ BW=Math.ceil(cv.width/PD);BH=Math.ceil(cv.height/PD);buf.width=BW;buf.height=BH;
+}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,rd=Math.round;
+const buzz=p=>navigator.vibrate&&navigator.vibrate(p);
+const FONT='"Galmuri11","DungGeunMo","NeoDunggeunmo",monospace';
+
+// ---------- 도트 스프라이트 ----------
+// 문자 1개 = 픽셀 1개. '.'은 투명. b/d/l은 어종별 색(몸통/등/배)으로 바뀝니다.
+const PAL={k:'#1a1c2c',h:'#3e6b2f',H:'#2a4a20',s:'#f1c27d',S:'#c98e5a',e:'#1a1c2c',r:'#e8603c',R:'#b8442a',p:'#3b5dc9',P:'#29366f',B:'#5d3a1a',w:'#f4f4f4',c:'#ffffff',C:'#d6e8f5',x:'#e53935',
+ y:'#f0c75e',Y:'#b8862b',n:'#5a3a22',u:'#3b8fd9',U:'#2a64a0',g:'#c2a06a',G:'#8f7346'};
+const ART={
+ person2:[
+  "......kkkk......",
+  ".....kyyyyk.....",
+  ".....kYYYYk.....",
+  ".kkkkyyyyyykkkk.",
+  "kyyyyyyyyyyyyyyk",
+  ".kkkknssssnkkkk.",
+  "...knsessesnk...",
+  "...knSssssSnk...",
+  "...kssskksssk...",
+  "....kssssssk....",
+  ".....kksskk.....",
+  "...kkuuuuuukk...",
+  "..kuwwwwwwwwuk..",
+  "..kukuuuuuukuk..",
+  "..kuukwwwwkuuk..",
+  "..kUuukuukuuUk..",
+  "..kUUussssuUUk..",
+  "..kkUUkSSkUUkk..",
+  "....kggggggk....",
+  "....kgggGggk....",
+  "....kggkkggk....",
+  "....kggkkggk....",
+  "....kggkkggk....",
+  "....kGGkkGGk....",
+  "...kBBBkkBBBk...",
+  "...kkkkkkkkkk..."],
+ person1:[
+  "................",
+  ".....kkkkkk.....",
+  "....khhhhhhk....",
+  "....khhhhhhk....",
+  "..kkHHHHHHHHkk..",
+  "...kssssssssk...",
+  "...kssessessk...",
+  "...ksSssssSsk...",
+  "...kssskksssk...",
+  "....kssssssk....",
+  ".....kksskk.....",
+  "...kkrrrrrrkk...",
+  "..krrrrrrrrrrk..",
+  "..krkrrrrrrkrk..",
+  "..krrkrrrrkrrk..",
+  "..kRrrkrrkrrRk..",
+  "..kRRrssssrRRk..",
+  "..kkRRkSSkRRkk..",
+  "....kppppppk....",
+  "....kpppPppk....",
+  "....kppkkppk....",
+  "....kppkkppk....",
+  "....kppkkppk....",
+  "....kPPkkPPk....",
+  "...kBBBkkBBBk...",
+  "...kkkkkkkkkk..."],
+ bobber:["..k..","..k..",".kkk.","kxxxk","kxxxk","kwwwk","kwwwk",".kkk."],
+ cloud:["....cccc........","..cccccccc..cc..",".ccccccccccccccc","cccccccccccccccc","CCCCCCCCCCCCCCCC"],
+ fish:[
+  "......kkkkk.....",
+  "k...kkdddddkk...",
+  "kk.kdddddddddk..",
+  "kdkbbbbbbbbwekk.",
+  "kddbbbbbbbbbbbk.",
+  "kdkllllllllllk..",
+  "kk.kllllllllk...",
+  "k...kkllllkk....",
+  "......kkkk......"],
+ long:[
+  "........kkkkkk......",
+  "k.....kkddddddkkk...",
+  "kk..kkddddddddddkk..",
+  "kdkkbbbbbbbbbbbbwekk",
+  "kddbbbbbbbbbbbbbbbk.",
+  "kdkkllllllllllllkk..",
+  "kk..kkllllllllkk....",
+  "k.....kkkkkkkk......"],
+ flat:[
+  "....kkkkkkkk....",
+  "k.kkddddddddkk..",
+  "kkdddbdddbddwek.",
+  "kddddddbdddddddk",
+  "kkdddbdddddbddk.",
+  "k.kkddddddddkk..",
+  "....kkkkkkkk...."],
+ boot:[
+  "kkkkkk......",
+  "kbbbbk......",
+  "kbllbk......",
+  "kbbbbk......",
+  "kbllbk......",
+  "kbbbbkkkk...",
+  "kbbbbbbbbkk.",
+  "kbbbbbbbbbbk",
+  "kddddddddddk",
+  "kkkkkkkkkkkk"],
+ can:[
+  ".kkkk.",
+  "kllllk",
+  "kbbbbk",
+  "kxxxxk",
+  "kxwxxk",
+  "kxxxxk",
+  "kbbbbk",
+  "kbdbbk",
+  "kllllk",
+  ".kkkk."],
+};
+function build(rows,pal={}){
+ const w=Math.max(...rows.map(r=>r.length)),c=document.createElement('canvas'),x=c.getContext('2d');
+ c.width=w;c.height=rows.length;
+ rows.forEach((r,j)=>[...r].forEach((ch,i)=>{const col=pal[ch]||PAL[ch];if(ch!=='.'&&col){x.fillStyle=col;x.fillRect(i,j,1,1)}}));
+ return c;
+}
+
+// 등급: 확률, 기본점수 범위, 저항(초당 게이지 감소), 연타 제한시간
+const R={
+ common:{name:'일반',p:.49,min:10,max:50,res:.15,time:4,col:'#a7b8c6'},
+ rare:{name:'희귀',p:.30,min:40,max:60,res:.22,time:4.5,col:'#41a6f6'},
+ epic:{name:'에픽',p:.15,min:120,max:180,res:.3,time:6,col:'#b55dd6'},
+ legend:{name:'전설',p:.04,min:500,max:500,res:.4,time:7,col:'#ffcd75'},
+ trash:{name:'쓰레기',p:.02,min:0,max:0,res:.08,time:4,col:'#8d6e63',line:'? 뭐야. 필요없다.'},
+};
+// id = 교체용 파일 이름(sprites/fish_<id>.png), shape = 기본 도트 모양
+// player가 있는 어종은 그 플레이어로 할 때만 나온다(전설)
+const SP=[
+ {file:'fish_1',n:'그냥 물고기',r:'common',shape:'fish',b:'#a9c8ff',d:'#6f9cf5',l:'#d6e4ff',len:30},
+ {file:'fish_2',n:'그냥 조금 작은 물고기',r:'common',shape:'fish',b:'#a9c8ff',d:'#6f9cf5',l:'#d6e4ff',len:20},
+ {file:'fish_3',n:'그냥 조금 큰 물고기',r:'common',shape:'fish',b:'#a9c8ff',d:'#6f9cf5',l:'#d6e4ff',len:45},
+ {file:'fish_4',n:'그냥 조금 긴 물고기',r:'common',shape:'fish',b:'#7cc47c',d:'#3f8a4f',l:'#b8e0b0',len:30},
+ {file:'fish_5',n:'그냥 조금 버섯에 취한 물고기',r:'common',shape:'fish',b:'#7cc47c',d:'#3f8a4f',l:'#b8e0b0',len:30},
+ {file:'Selten_1',n:'평범한 나무의자',r:'rare',pts:[50,70],shape:'boot',b:'#b07a45',d:'#6b4428',l:'#d9a86a',len:80,
+  lines:{p1:'다음 손님 받을 준비를 해볼까-!',p2:'이건 왜 여기 있는 거지?'}},
+ {file:'Selten_2',n:'초록 위스키',r:'rare',pts:[70,80],shape:'can',b:'#3f8a4f',d:'#24552f',l:'#a8e0a0',len:30,
+  line:'추울 때는 이게 딱이지'},
+ {file:'Selten_3',n:'나랑 복싱할 사람!',r:'rare',pts:[60,70],shape:'boot',b:'#f2c84b',d:'#b8862b',l:'#fff0a0',len:35,
+  lines:{p1:'간만에 실력발휘 좀 해볼까-?',p2:'복싱할 사람, 복싱!'}},
+ {file:'Selten_4',n:'매~직 머쉬룸!',r:'rare',pts:[80,90],shape:'fish',b:'#c94a8a',d:'#7a2a55',l:'#f0b0d0',len:25,
+  line:'기분 좋아지겠는 걸?'},
+ {file:'Selten_5',n:'검정 베이스',r:'rare',pts:[90,100],shape:'boot',b:'#2f3445',d:'#1a1c2c',l:'#c98a4b',len:110,
+  line:'원~ 투~ 섹시 베이스~'},
+ {file:'epic_1',n:'클로버',r:'epic',pts:[120,150],shape:'can',b:'#5cc46a',d:'#2f7a3a',l:'#b8f0b0',len:20,
+  line:'즐기는 그 모든것이 정답이고 진리일지어다'},
+ {file:'epic_2',n:'스페이드',r:'epic',pts:[160,170],shape:'can',b:'#4a4f6a',d:'#24283a',l:'#9aa0c0',len:20,
+  line:'오, 나의 신이시여'},
+ {file:'epic_3',n:'하트',r:'epic',pts:[120,150],shape:'can',b:'#e8506a',d:'#a02840',l:'#ffb0c0',len:20,
+  line:'사랑이 우리를 구하죠'},
+ {file:'epic_4',n:'다이아',r:'epic',pts:[150,160],shape:'can',b:'#6ad0f0',d:'#2a80b0',l:'#d0f4ff',len:20,
+  line:'새로운 세계에는 대가가 있는 법!'},
+ {file:'epic_5',n:'조커',r:'epic',pts:[170,180],shape:'can',b:'#8090e0',d:'#3a48a0',l:'#d0d8ff',len:20,
+  line:'이 지상낙원에 종말이 다가온다'},
+ {id:'hwanggeum_ingeo',file:'Legend_item_1',n:'♡☆HOST☆♡',r:'legend',pts:[400,400],pose:true,player:'p2',shape:'fish',b:'#ffd700',d:'#c89100',l:'#fff3a0',len:90,
+  line:'호스트를 낚았다...? 뭐야 이거?'},
+ {id:'yongwangeo',file:'Legend_item_4',n:'평범한 서류가방과 넥타이',r:'legend',pts:[300,300],player:'p1',shape:'long',b:'#7a5cff',d:'#3b2a99',l:'#cbbcff',len:200,
+  line:'와-! 미끼로 쓰기 좋아보여-!'},
+ {id:'mujigae_songeo',file:'Legend_item_2',n:'Guest',r:'legend',pts:[400,400],pose:true,player:'p1',shape:'fish',b:'#ff8fb1',d:'#6a8cff',l:'#a8ffd8',len:70,
+  line:'게스트를 낚았다-! 월척-!!'},
+ {id:'beongae_jangeo',file:'Legend_item_3',n:'가발?과?마이크?',r:'legend',pts:[300,300],player:'p2',shape:'long',b:'#ffe14d',d:'#3a3a8c',l:'#fff7b0',len:160,
+  line:'뭔진 몰라도 불길해보인다..'},
+ {file:'trash_1',n:'구겨진 서류',r:'trash',pts:[0,5],shape:'can',b:'#f4f4f4',d:'#b0b0b0',l:'#ffffff',len:30},
+ {file:'trash_2',n:'보고서 서류철',r:'trash',pts:[0,5],shape:'can',b:'#e0c080',d:'#a08040',l:'#fff0c0',len:32},
+];
+// 이미지 파일 이름(sprites/<key>.png). file이 있으면 그 이름, 없으면 fish_<id>
+const skey=s=>s.file||'fish_'+s.id;
+// 결과 카드 대사: ① 아이템의 플레이어별 문구 ② 아이템 공통 문구 ③ 플레이어의 등급 대사 ④ 등급 공통 문구
+const lineFor=(sp,rar)=>(sp.lines&&sp.lines[player.id])||sp.line||(player.lines&&player.lines[rar])||R[rar].line||'';
+// 여백이 큰 이미지(238×238)에서 그림이 있는 부분만 잘라 쓰는 영역 [x,y,너비,높이]
+// CROP_MAX = 가장 큰 아이템의 너비·높이. 모든 아이템을 이 기준 하나로 줄여서 서로의 크기 비율을 유지한다
+const CROP={fish_1:[52,85,144,63],fish_2:[70,84,99,63],fish_3:[29,59,189,108],fish_4:[29,63,198,108],fish_5:[52,85,144,63],
+ Selten_1:[68,32,108,171],Selten_2:[32,50,153,153],Selten_3:[41,41,135,153],Selten_4:[23,50,198,153],Selten_5:[50,5,126,225],
+ epic_1:[32,23,189,189],epic_2:[32,23,198,189],epic_3:[14,5,198,207],epic_4:[5,23,207,207],epic_5:[14,23,207,198],
+ trash_1:[50,50,135,126],trash_2:[59,54,108,135],Legend_item_1:[41,50,162,153],Legend_item_2:[32,50,162,153],Legend_item_3:[23,14,171,189],Legend_item_4:[50,41,153,171]};
+const CROP_MAX=[Math.max(...Object.values(CROP).map(c=>c[2])),Math.max(...Object.values(CROP).map(c=>c[3]))];
+// 찌 이미지(238×238, 도트 한 칸 = 9px)에서 찌 부분. 위에서 5번째 칸이 수면 높이
+const BOB_CROP={bobber_1:[88,83,45,81],bobber_2:[88,84,45,81]},BOB_PX=9;
+const SPR={bobber:build(ART.bobber),cloud:build(ART.cloud)};
+for(const p of PLAYERS)SPR[p.art]=build(ART[p.art]);
+for(const s of SP)SPR[skey(s)]=build(ART[s.shape],{b:s.b,d:s.d,l:s.l});
+const OVR={};
+const IMGS=['bobber',...PLAYERS.flatMap(p=>[p.art,p.rod,p.bobber,p.catchImg].filter(Boolean)),...SP.map(skey)];
+// 로딩 화면: 이미지 전부 + 폰트를 다 받으면(실패도 포함) 타이틀로 넘어간다
+const LD={n:0,t:IMGS.length+1,end:false};
+function ldTick(){
+ LD.n++;const p=Math.min(100,Math.round(LD.n/LD.t*100));
+ if(LD.end)return; // 15초 시간초과로 이미 넘어간 뒤 늦게 받은 이미지
+ document.getElementById('ldbar').style.width=p+'%';document.getElementById('ldp').textContent=p+'%';
+ if(LD.n>=LD.t)ldDone();
+}
+const LD_MIN=1500; // 로딩 화면이 최소로 보이는 시간(ms)
+function ldDone(){if(LD.end)return;LD.end=true;setTimeout(()=>{const ld=document.getElementById('ld');ld.classList.add('done');title();setTimeout(()=>ld.remove(),450)},Math.max(300,LD_MIN-performance.now()))}
+setTimeout(ldDone,15000); // 네트워크가 너무 느려도 15초 뒤엔 시작
+for(const key of IMGS){const im=new Image();im.onload=()=>{OVR[key]=im;if(st==='title'&&LD.end)title();ldTick()};im.onerror=ldTick;im.src='sprites/'+key+'.png'}
+const spr=k=>OVR[k]||SPR[k];
+
+function rollFish(){
+ let x=Math.random(),k;
+ for(k in R){x-=R[k].p;if(x<0)break}
+ let pool=SP.filter(s=>s.r===k&&(!s.player||s.player===player.id));
+ // 전설은 이번 판에 이미 낚은 것은 제외. 더 나올 전설이 없으면 에픽으로 바꾼다
+ if(k==='legend'){pool=pool.filter(s=>!catches.some(c=>c.sp===s));if(!pool.length){k='epic';pool=SP.filter(s=>s.r==='epic')}}
+ const sp=pool[Math.random()*pool.length|0],r=R[k];
+ // 기본 점수: 아이템에 pts:[최소,최대]가 있으면 그 범위, 없으면 등급 범위
+ const[lo,hi]=sp.pts||[r.min,r.max];
+ // 배율(x0.80~x1.50)은 범위 안 위치: x0.80=최소, x1.50=최대. 등급 간 점수 역전 없음
+ const size=.8+Math.random()*.7;
+ return{sp,rar:k,size,base:Math.round(lo+(size-.8)/.7*(hi-lo))};
+}
+
+const REVEAL_TIME=3; // 결과 카드가 떠 있는 시간(초). 그 사이 탭하면 바로 넘어감
+const LEGEND_REVEAL_TIME=4.5; // 전설 강조 연출 시간(초)
+const GAME_TIME=90,TAP_GAIN=.07,BITE_WINDOW=.7;
+let st='title',T=0,ph=0,time=GAME_TIME,score=0,combo=0,catches=[],fish=null,gauge=0,reveal=null;
+let msg='',msgT=0,bend=0,nib=0,nextNib=0,waitEnd=0,jx=0,target={x:0,y:0},ripples=[],drops=[];
+const setSt=s=>{st=s;ph=0};
+const say=m=>{msg=m;msgT=1.3};
+
+// 장면 좌표는 모두 저해상도 버퍼(BW×BH) 기준
+// 인물은 화면 위쪽 잔교 끝에서 관객 쪽을 보고 서고, 찌는 화면 아래쪽(앞바다)으로 던진다
+// 큰 PNG 인물 이미지(예: 1080×1920)면 원본 좌표 → 버퍼 좌표 변환 정보를 돌려준다
+function bigImg(p){
+ const im=OVR[p.art],m=p.img;
+ if(!im||!m||im.width<=64)return null; // 1배 크기 도트 이미지는 기존 방식으로
+ // s = 도트 한 칸을 실제 화면 픽셀 몇 개로 그릴지(정수여야 도트가 고르다). PSCALE로 크기 조절
+ return{m,s:Math.max(1,rd(PD*NEAR*CFG.pscale)),sw:Math.floor((im.width-m.ox)/m.px)*m.px,sh:Math.floor((im.height-m.oy)/m.px)*m.px};
+}
+function lay(){
+ const HY=rd(BH*.28),pierY=rd(BH*.5),cx=rd(BW/2),L=CFG.rod*NEAR,G=bigImg(player);
+ const rj=(st==='reel'||st==='bite')?rd(Math.sin(T*30)*bend*1.5):0; // 입질·연타 중 낚싯대 떨림
+ let px,py,hx,hy,dx=0,dy=0,rjd=0,tip=null;
+ if(G){ // 큰 이미지 인물은 실제 화면 픽셀(dx,dy) 기준으로 배치하고, 버퍼 좌표로도 환산해 둔다
+  const{m,s}=G,dev=(v,o)=>(v-o)/m.px*s;
+  dx=rd(cx*PD-dev(m.foot[0],m.ox));dy=rd((pierY-1)*PD-dev(m.foot[1],m.oy));rjd=rj*Math.max(1,rd(s/3));
+  px=dx/PD;py=dy/PD;hx=rd((dx+dev(m.hand[0],m.ox))/PD);hy=rd((dy+dev(m.hand[1],m.oy))/PD);
+  if(OVR[player.rod])tip={x:rd((dx+rjd+dev(m.tip[0],m.ox))/PD),y:rd((dy+dev(m.tip[1],m.oy))/PD)};
+ }else{
+  const ps=spr(player.art);px=cx-ps.width*NEAR/2|0;py=pierY-1-ps.height*NEAR;hx=px+player.hand[0]*NEAR;hy=py+player.hand[1]*NEAR;
+ }
+ // 기본 낚싯대: 두 손을 모은 위치에서 위로 세우고, 입질이 오면 끝이 찌 쪽(아래)으로 휜다
+ tip=tip||{x:rd(hx+L*.4+bend*3),y:rd(hy-L*.85+bend*L*.7)};
+ return{HY,pierY,cx,px,py,hx,hy,L,tip,G,rj,dx,dy,rjd};
+}
+const NEAR=2;    // 앞쪽(가까운) 무대의 확대 배율: 인물·다리·찌
+const bsc=()=>NEAR;
+function bobPos(l){
+ const s=bsc(target.y);
+ if(st==='cast'){const k=ph/.6;return{x:lerp(l.tip.x,target.x,k),y:lerp(l.tip.y+14,target.y,k)-30*4*k*(1-k)}}
+ if(st==='wait')return{x:target.x,y:target.y+rd(Math.sin(T*2.2))-(nib>0?rd(Math.sin(nib/.25*Math.PI)*2*s):0)};
+ if(st==='bite')return{x:target.x,y:target.y+3*s};
+ if(st==='reel'){const a=1+R[fish.rar].res*3;return{x:target.x+jx+rd(Math.sin(T*13)*a),y:target.y+s+rd(Math.sin(T*9)*a*.6)}}
+ return{x:l.tip.x,y:l.tip.y+14};
+}
+function ripple(x,y,k){ripples.push({x,y,r:2,max:14*k,life:1})}
+function splash(p,n){for(let i=0;i<n;i++)drops.push({x:p.x,y:p.y,vx:(Math.random()-.5)*40,vy:-20-Math.random()*40,life:.6})}
+
+function tap(){
+ const l=lay();
+ if(st==='idle'){target={x:rd(l.cx+(Math.random()-.5)*Math.min(BW*.6,140)),y:rd(BH*(.66+Math.random()*.1))};setSt('cast');sfx('cast')}
+ else if(st==='wait'){say('너무 빨랐어요! 물고기가 도망갔어요');combo=0;setSt('idle');sfx('escape')}
+ else if(st==='bite'){fish=rollFish();gauge=.3;setSt('reel');buzz(30);sfx('tap')}
+ else if(st==='reel'){gauge+=TAP_GAIN;sfx('tap');jx=rd((Math.random()-.5)*4);splash(bobPos(l),2)}
+ else if(st==='reveal'&&ph>.35)setSt('idle');
+}
+function caught(){
+ const mult=1+.1*Math.min(combo,10),pts=Math.round(fish.base*mult);
+ catches.push({...fish,pts,mult});score+=pts;combo++;
+ reveal={...fish,pts,mult};setSt('reveal');buzz([30,40,30]);sfx(fish.rar==='legend'?'legend':'catch');
+}
+
+function update(dt){
+ T+=dt;ph+=dt;msgT-=dt;nib=Math.max(0,nib-dt);jx*=.85;
+ const l=lay();
+ for(const r of ripples){r.r+=15*dt;r.life-=dt*(15/Math.max(r.max,1))}
+ ripples=ripples.filter(r=>r.life>0&&r.r<r.max);
+ for(const d of drops){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=170*dt;d.life-=dt}
+ drops=drops.filter(d=>d.life>0);
+ if(st==='title'||st==='over')return;
+ if(st!=='reveal')time=Math.max(0,time-dt);
+ // 시간이 다 되어도 입질·연타 중인 승부는 끝까지 마무리한다
+ if(time<=0&&(st==='idle'||st==='cast'||st==='wait'))return gameOver();
+ if(st==='cast'&&ph>=.6){setSt('wait');waitEnd=2+Math.random()*4;nextNib=.4+Math.random();ripple(target.x,target.y,1);sfx('splash')}
+ else if(st==='wait'){
+  nextNib-=dt;
+  if(nextNib<=0&&ph<waitEnd-.5){nib=.25;sfx('nibble');nextNib=.6+Math.random()*1.2;ripple(target.x,target.y,.5)}
+  if(ph>=waitEnd){setSt('bite');buzz([200,60,200]);sfx('bite');ripple(target.x,target.y,1.6);splash({x:target.x,y:target.y},6)}
+ }
+ else if(st==='bite'&&ph>BITE_WINDOW){say('놓쳤다! 너무 늦었어요');combo=0;setSt('idle');sfx('escape')}
+ else if(st==='reel'){
+  const r=R[fish.rar];
+  gauge-=r.res*(1+.35*Math.sin(ph*6))*dt;
+  if(Math.random()<dt*(3+r.res*20))splash(bobPos(l),1);
+  if(gauge>=1)caught();
+  else if(gauge<=0||ph>=r.time){say('도망갔다…');combo=0;setSt('idle');sfx('escape')}
+ }
+ else if(st==='reveal'&&ph>(reveal.sp.pose?LEGEND_REVEAL_TIME:REVEAL_TIME))setSt('idle');
+ const bt=({idle:.05,cast:0,wait:.1,bite:.55,reel:.45+(fish?R[fish.rar].res*.6:0),reveal:.05}[st]||0)+(nib>0?.12:0)+(st==='reel'?Math.sin(T*15)*.04:0);
+ bend+=(bt-bend)*Math.min(1,dt*10);
+}
+
+// ---------- 그리기: 장면(저해상도 버퍼) ----------
+const px1=(x,y,c)=>{g.fillStyle=c;g.fillRect(rd(x),rd(y),1,1)};
+function curve(x0,y0,cx,cy,x1,y1,c,n=40,sz=1){g.fillStyle=c;for(let i=0;i<=n;i++){const t=i/n,u=1-t;g.fillRect(rd(u*u*x0+2*u*t*cx+t*t*x1),rd(u*u*y0+2*u*t*cy+t*t*y1),sz,sz)}}
+function bands(y0,y1,cols){
+ const h=(y1-y0)/cols.length;
+ cols.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,rd(y0+i*h),BW,Math.ceil(h)+1)});
+ for(let i=1;i<cols.length;i++){const y=rd(y0+i*h);g.fillStyle=cols[i-1];for(let x=(i&1);x<BW;x+=2)g.fillRect(x,y,1,1)}
+}
+// 하늘 색(위 → 수평선). 보랏빛 하늘
+const SKY=['#7a6fd0','#8d82da','#a296e2','#b8abea','#cfc3f2'];
+// 배경 층: 하늘·바다·다리(+기본 도트 인물)
+function drawBack(l){
+ const{HY,pierY,cx,px,py}=l;
+ g.imageSmoothingEnabled=false; // 확대한 찌가 뭉개지지 않게(캔버스 크기가 바뀌면 초기화되므로 매 프레임 설정)
+ bands(0,HY,SKY);
+ g.fillStyle='#fff6c8';const sx=rd(BW*.8),sy=rd(HY*.6);
+ for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++)if(x*x+y*y<=38)g.fillRect(sx+x,sy+y,1,1);
+ for(let i=0;i<3;i++){const c=SPR.cloud,x=rd(((T*(3+i*1.5)+i*90)%(BW+40))-20);g.drawImage(c,x,rd(HY*(.4+i*.17)))}
+ bands(HY,BH,['#3a95d0','#2a86c4','#2277b4','#1b68a2','#165890','#11497c','#0d3e6b']);
+ // 물결: 멀수록(위) 촘촘하고 짧게, 가까울수록(아래) 넓고 길게
+ g.fillStyle='rgba(255,255,255,.35)';
+ for(let k=0;k<30;k++){const y=HY+1+rd(k*k*.8);if(y>=BH)break;const sp=6+k*1.5,len=1+(k/3|0);
+  for(let x=(k*7+rd(T*(2+k*.3)))%sp-sp;x<BW;x+=sp)g.fillRect(rd(x),y,len,1)}
+ for(const r of ripples){const c=`rgba(255,255,255,${clamp(r.life,0,1)})`;for(let a=0;a<6.28;a+=.2)px1(r.x+Math.cos(a)*r.r,r.y+Math.sin(a)*r.r*.3,c)}
+ // 잔교: 화면을 가로지르는 옆모습 다리, 가운데에 인물
+ const N=NEAR;
+ g.fillStyle='#8a5a36';g.fillRect(0,pierY-3*N,BW,4*N);
+ g.fillStyle='#6b4428';for(let x=(cx%(8*N));x<BW;x+=8*N)g.fillRect(x,pierY-3*N,N,4*N);
+ g.fillStyle='#a8754a';g.fillRect(0,pierY-3*N,BW,1);
+ g.fillStyle='#4e3423';g.fillRect(0,pierY+N,BW,2*N);
+ for(let x=(cx%(24*N))-N;x<BW;x+=24*N){g.fillRect(x,pierY+3*N,3*N,10*N);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(x-N,pierY+13*N,5*N,1);g.fillStyle='#4e3423'}
+ if(!l.G){const ps=spr(player.art);g.drawImage(ps,px,py,ps.width*N,ps.height*N)}
+}
+// 강조 연출: pose:true 인 아이템(400점 전설)을 낚아 결과를 보여 주는 중이고, 플레이어의 전설 포즈 이미지가 있을 때
+const legendShow=()=>st==='reveal'&&reveal&&reveal.sp.pose&&!!OVR[player.catchImg];
+// 큰 이미지 인물·낚싯대: 화면 픽셀에 직접, 정수 배율로
+function drawPerson(l){
+ const{m,s,sw,sh}=l.G,w=sw/m.px*s,h=sh/m.px*s;
+ ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
+ if(legendShow()){ // 전설 강조: 화면을 어둡게 + 회전하는 금빛 후광 + 전설 포즈(낚싯대 없음) + 반짝이
+  const cx=l.dx+(m.foot[0]-m.ox)/m.px*s,cy=l.dy+((m.foot[1]-m.oy)/m.px-40)*s,RR=Math.hypot(cv.width,cv.height),a0=T*.6;
+  ctx.fillStyle='rgba(20,16,40,.55)';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='rgba(255,205,117,.3)';
+  for(let i=0;i<12;i++){const a=a0+i*Math.PI/6;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*RR,cy+Math.sin(a)*RR);ctx.lineTo(cx+Math.cos(a+.24)*RR,cy+Math.sin(a+.24)*RR);ctx.fill()}
+  ctx.drawImage(OVR[player.catchImg],m.ox,m.oy,sw,sh,l.dx,l.dy,w,h);
+  ctx.fillStyle='#fff6c8';
+  for(let i=0;i<12;i++)if(Math.sin(T*7+i*1.7)>.2){const a=i*.52+T*.4,r=(26+(i%3)*7)*s;ctx.fillRect(rd(cx+Math.cos(a)*r),rd(cy+Math.sin(a)*r*.9),s,s)}
+  return;
+ }
+ ctx.drawImage(OVR[player.art],m.ox,m.oy,sw,sh,l.dx,l.dy,w,h);
+ if(OVR[player.rod])ctx.drawImage(OVR[player.rod],m.ox,m.oy,sw,sh,l.dx+l.rjd,l.dy,w,h);
+}
+// 앞 층: 낚싯대(기본)·줄·찌·물보라
+function drawFront(l){
+ const{hx,hy,tip}=l;
+ if(legendShow()&&l.G){for(const d of drops){g.globalAlpha=clamp(d.life*2,0,1);px1(d.x,d.y,'#fff')}g.globalAlpha=1;return bobPos(l)} // 전설 연출 중엔 줄·찌 숨김
+ if(!(l.G&&OVR[player.rod])){
+  const rcx=hx+l.L*.1,rcy=hy-l.L*.55;
+  curve(hx-1,hy+3,rcx-1,rcy,tip.x-1,tip.y,'#1a1c2c',60,4);
+  curve(hx,hy+3,rcx,rcy,tip.x,tip.y,'#e0b574',60,2);
+ }
+ // 줄 + 찌(가까우면 2배)
+ // 플레이어 전용 찌 이미지가 있으면 그 부분만 잘라 도트 한 칸 = sc 버퍼픽셀로, 없으면 기본 도트 찌
+ const b=bobPos(l),sc=bsc(b.y),bi=OVR[player.bobber],bc=bi&&BOB_CROP[player.bobber];
+ const bs=spr('bobber'),src=bc||[0,0,bs.width,bs.height],dw=(bc?rd(bc[2]/BOB_PX):bs.width)*sc,dh=(bc?rd(bc[3]/BOB_PX):bs.height)*sc;
+ const bx=rd(b.x-dw/2),by=rd(b.y-5*sc);
+ curve(tip.x,tip.y,(tip.x+b.x)/2,(tip.y+by)/2+(st==='wait'?10:0),b.x,by,player.lineCol||'rgba(255,255,255,.8)',160);
+ g.save();
+ if(st==='wait'||st==='bite'||st==='reel'||st==='cast'){g.beginPath();g.rect(0,0,BW,target.y);g.clip()}
+ g.drawImage(bc?bi:bs,src[0],src[1],src[2],src[3],bx,by,dw,dh);g.restore();
+ for(const d of drops){g.globalAlpha=clamp(d.life*2,0,1);px1(d.x,d.y,'#fff')}g.globalAlpha=1;
+ return{x:b.x,y:by};
+}
+
+// ---------- 그리기: HUD·카드(화면 해상도, 도트 느낌 유지) ----------
+// 도트 느낌 테두리: 글자를 8방향으로 어둡게 찍은 뒤 위에 본 글자를 그린다(번지지 않는 각진 테두리)
+const OUTLINE='#1a1c2c';
+function text(t,x,y,size,col,align='center'){
+ ctx.font=`bold ${size}px ${FONT}`;ctx.textAlign=align;
+ const o=Math.max(1,rd(size/11));ctx.fillStyle=OUTLINE;
+ for(const[a,b]of[[-o,0],[o,0],[0,-o],[0,o],[-o,-o],[o,-o],[-o,o],[o,o]])ctx.fillText(t,x+a,y+b);
+ ctx.fillStyle=col;ctx.fillText(t,x,y);
+}
+function box(x,y,w,h,fill,line='#000',lw=3){ctx.fillStyle=line;ctx.fillRect(x-lw,y-lw,w+lw*2,h+lw*2);ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
+function bar(x,y,w,h,v,col){box(x,y,w,h,'#1a1c2c');ctx.fillStyle=col;ctx.fillRect(x,y,Math.round(w*clamp(v,0,1)),h)}
+// 아이템 그림을 (cx,cy) 가운데에 maxW×maxH 안으로 맞춰 그린다. 기본 도트는 정수 배율
+// 같은 캔버스에 그려진 아이템 이미지는 모두 같은 배율(가장 큰 아이템 기준)로 그려서 크기 차이가 보이게 한다
+function icon(key,cx,cy,maxW,maxH,whole,x=ctx){
+ const s=spr(key),c=(OVR[key]&&CROP[key])||[0,0,s.width,s.height];
+ let k=(OVR[key]&&CROP[key])?Math.min(maxW/CROP_MAX[0],maxH/CROP_MAX[1]):Math.min(maxW/c[2],maxH/c[3]);
+ if(whole&&!OVR[key])k=Math.max(1,Math.floor(k));
+ x.drawImage(s,c[0],c[1],c[2],c[3],rd(cx-c[2]*k/2),rd(cy-c[3]*k/2),rd(c[2]*k),rd(c[3]*k));
+}
+// 너비를 넘으면 글자 크기를 줄여서 한 줄에 맞춘다
+function fitText(t,x,y,size,col,maxW){ctx.font=`bold ${size}px ${FONT}`;while(size>9&&ctx.measureText(t).width>maxW){size--;ctx.font=`bold ${size}px ${FONT}`}text(t,x,y,size,col)}
+
+function drawHUD(){
+ const sw=Math.min(58,(W-16)/10),list=catches.slice(-10).reverse();
+ for(let i=0;i<10;i++){
+  const x=8+i*sw,c=list[i];
+  box(x+3,10,sw-6,sw+8,c?R[c.rar].col:'rgba(0,0,0,.25)',c?'#000':'rgba(0,0,0,.3)',2);
+  if(c){icon(skey(c.sp),x+sw/2,10+sw*.4,sw-12,sw*.6);text(c.pts,x+sw/2,10+sw+3,Math.max(10,sw*.24|0),'#fff')}
+ }
+ const y=sw+46;
+ text('총점 '+score.toLocaleString(),12,y,20,'#fff','left');
+ text('⏱'+Math.ceil(time),W/2,y,20,time<10?'#ff5252':'#fff');
+ text('콤보 x'+(1+.1*Math.min(combo,10)).toFixed(1),W-12,y,20,combo>=2?'#ffcd75':'#fff','right');
+}
+
+function draw(){
+ const l=lay(),blit=()=>{ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0,BW*PD,BH*PD)};
+ drawBack(l);blit();
+ if(l.G)drawPerson(l);
+ g.clearRect(0,0,BW,BH);const b=drawFront(l);blit();
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=false;
+ if(st==='title'||st==='over')return;
+ drawHUD();
+ const hint={idle:'화면을 탭해서 찌를 던지세요',wait:'찌가 쑥 잠길 때 탭! (툭툭은 함정)',bite:'지금 탭!'}[st];
+ if(hint)text(hint,W/2,H-64,16,'#fff');
+ if(st==='bite')text('!',b.x*P,(b.y-4)*P,rd(40*(1+.15*Math.sin(T*25))),'#ffcd75');
+ if(st==='reel'){
+  const r=R[fish.rar],bw=Math.min(W-60,340),bx=(W-bw)/2,by=H-110;
+  text('연타!!',W/2,by-18,rd(30*(1+.08*Math.sin(T*20))),'#ffcd75');
+  bar(bx,by,bw,24,gauge,gauge>.7?'#38b764':'#41a6f6');
+  bar(bx,by+36,bw,8,1-ph/r.time,'#ef7d57');
+ }
+ if(msgT>0){ctx.globalAlpha=clamp(msgT*2,0,1);text(msg,W/2,H*.54,20,'#fff');ctx.globalAlpha=1}
+ if(st==='reveal'){
+  const f=reveal,r=R[f.rar],line=lineFor(f.sp,f.rar);
+  const cw=Math.min(W*.86,320),ch=line?272:240,x=rd((W-cw)/2);
+  // 전설 연출 중에는 인물이 보이도록 카드를 잔교 아래로 내린다
+  const y=legendShow()?rd(Math.min(H*.53,H-ch-12)):rd(H*.42-ch/2);
+  if(ph*6<1&&(ph*30|0)%2)return; // 등장할 때 깜빡임
+  box(x,y,cw,ch,'#1a1c2c',r.col,5);
+  text('★ '+r.name+' ★',W/2,y+30,16,r.col);
+  icon(skey(f.sp),W/2,y+90,cw-60,90,true);
+  if(f.rar==='legend'){const a=T*4;ctx.fillStyle='#fff';for(let i=0;i<4;i++)ctx.fillRect(rd(W/2+Math.cos(a+i*1.57)*cw*.35),rd(y+90+Math.sin(a+i*1.57)*40),4,4)}
+  fitText(f.sp.n,W/2,y+160,22,'#fff',cw-20);
+  if(infoText(f))fitText(infoText(f),W/2,y+186,13,'#c8d0d8',cw-20);
+  if(line)fitText('“'+line+'”',W/2,y+216,15,'#fff6c8',cw-20);
+  text('+'+f.pts,W/2,y+ch-16,30,'#ffcd75');
+ }
+}
+
+// 카드 둘째 줄(길이 · 크기 단어 · 콤보). 에픽·전설은 줄 전체 숨김
+function infoText(f){
+ if(f.rar==='epic'||f.rar==='legend')return''; // 에픽·전설은 이 줄 전체 숨김
+ const len=Math.round(f.sp.len*f.size)+'cm';
+ // 배율을 단어로: 작음 x0.8~1.0 · 보통 ~1.2 · 큼 ~1.4 · 엄청 커! 1.4~1.5 (약 29/29/29/14%)
+ const sz=f.size<1?'작음':f.size<1.2?'보통':f.size<1.4?'큼':'엄청 커!';
+ return[len,sz,f.mult>1?'콤보 x'+f.mult.toFixed(1):''].filter(Boolean).join(' · ');
+}
+// 종료 화면에서 아이템을 누르면 뜨는 상세 카드(낚았을 때의 카드와 같은 내용). 여러 개면 가장 높은 점수 기준
+const dt=document.getElementById('dt');
+function showDetail(v){
+ const f=v.best,r=R[f.rar],line=lineFor(f.sp,f.rar);
+ dt.innerHTML=`<div class="dcard" style="border-color:${r.col}">
+  <div class="rk" style="color:${r.col}">★ ${r.name} ★</div><canvas width="260" height="100"></canvas>
+  <div class="nm">${f.sp.n}</div>${infoText(f)?'<div class="inf">'+infoText(f)+'</div>':''}
+  ${line?`<div class="ln">“${line}”</div>`:''}<div class="pt">+${f.pts}</div>
+  ${v.n>1?`<div class="sm">같은 아이템 ×${v.n} · 합계 ${v.pts}점 (가장 높은 점수 기준)</div>`:''}
+  <div class="sm">눌러서 닫기</div></div>`;
+ const x=dt.querySelector('canvas').getContext('2d');x.imageSmoothingEnabled=false;icon(skey(f.sp),130,50,260,90,true,x);
+ dt.classList.remove('hide');
+}
+dt.onclick=()=>dt.classList.add('hide');
+
+// ---------- 화면 전환 ----------
+const ov=document.getElementById('ov');
+function start(){T=0;time=GAME_TIME;score=0;combo=0;catches=[];msgT=0;ov.classList.add('hide');setSt('idle');bgm(true)}
+function gameOver(){
+ setSt('over');bgm(false);sfx('end');
+ const BK='fishing-best-'+player.id,best=+localStorage.getItem(BK)||0,rec=score>best; // 최고 기록은 캐릭터별
+ if(rec)localStorage.setItem(BK,score);
+ const top=catches.reduce((a,c)=>!a||c.pts>a.pts?c:a,null),cnt={};
+ for(const c of catches)cnt[c.rar]=(cnt[c.rar]||0)+1;
+ // 잡은 아이템 모음: 같은 아이템은 한 칸으로 묶고(개수·점수 합), 높은 등급부터
+ const RANK=['legend','epic','rare','common','trash'],bag={};
+ for(const c of catches){const k=skey(c.sp);bag[k]=bag[k]||{sp:c.sp,rar:c.rar,n:0,pts:0,best:c};bag[k].n++;bag[k].pts+=c.pts;if(c.pts>bag[k].best.pts)bag[k].best=c}
+ const items=Object.entries(bag).sort((a,b)=>RANK.indexOf(a[1].rar)-RANK.indexOf(b[1].rar)||b[1].pts-a[1].pts);
+ const bagHtml=items.length?`<div class="bag">${items.map(([k,v])=>`<div class="it" data-k="${k}" style="border-color:${R[v.rar].col}">
+  <canvas data-k="${k}" width="64" height="64"></canvas><div class="nm">${v.sp.n}</div><div class="pt">×${v.n} · ${v.pts}점</div></div>`).join('')}</div>`
+  :'<div class="sub" style="margin-top:8px">잡은 아이템이 없어요</div>';
+ ov.innerHTML=`<div class="card"><h2>시간 종료!</h2><div class="score">${score.toLocaleString()}</div>
+ <div class="sub">${rec?'★ 신기록! ★':player.name+' 최고 기록 '+best.toLocaleString()}</div>
+ <div class="row"><span>잡은 수</span><b>${catches.length}개</b></div>
+ <div class="row"><span>최고 점수 아이템</span><b>${top?top.sp.n+' ('+top.pts+')':'-'}</b></div>
+ ${Object.keys(R).filter(k=>cnt[k]).map(k=>`<div class="row"><span style="color:${R[k].col}">${R[k].name}</span><b>${cnt[k]}</b></div>`).join('')}
+ <div class="sub" style="margin-top:14px">잡은 아이템</div>${bagHtml}
+ <button id="go">다시 하기</button><button id="sel" class="alt">캐릭터 변경</button></div>`;
+ ov.querySelectorAll('.bag canvas').forEach(c=>{const x=c.getContext('2d');x.imageSmoothingEnabled=false;icon(c.dataset.k,32,32,60,60,true,x)});
+ ov.querySelectorAll('.bag .it').forEach(el=>el.onclick=()=>showDetail(bag[el.dataset.k]));
+ ov.classList.remove('hide');document.getElementById('go').onclick=start;
+ document.getElementById('sel').onclick=title;
+}
+function title(){
+ setSt('title');
+ const best=+localStorage.getItem('fishing-best-'+player.id)||0;
+ ov.innerHTML=`<div class="card"><h1>워어어어얼척-!</h1>
+ <div class="sub">90초 동안 최대한 많은 점수를 낚으세요!<br>
+ ① 탭해서 찌 던지기 ② <b>툭툭</b>은 함정<br>
+ ③ 찌가 <b>쑥 잠기면</b> 바로 탭! ④ <b>연타</b>로 낚기</div>
+ <div class="pick">${PLAYERS.map((p,i)=>`<div class="pc${p===player?' on':''}" data-i="${i}">
+  <canvas></canvas><b>${p.name}</b></div>`).join('')}</div>
+ ${best?`<div class="sub" style="margin-top:10px">${player.name} 최고 기록 ${best.toLocaleString()}</div>`:''}
+ <button id="go">시작</button></div>`;
+ ov.querySelectorAll('.pc').forEach(el=>{
+  const p=PLAYERS[el.dataset.i],s=spr(p.art),c=el.querySelector('canvas'),x=c.getContext('2d'),G=bigImg(p);
+  if(G){ // 큰 이미지: 발끝 기준으로 인물 부분만 잘라서 미리보기
+   const{m}=G,sx=m.ox+(rd((m.foot[0]-m.ox)/m.px)-18)*m.px,sy=m.foot[1]-66*m.px,w=36*m.px,h=66*m.px;
+   c.width=36*3;c.height=66*3;x.imageSmoothingEnabled=false;
+   x.drawImage(s,sx,sy,w,h,0,0,c.width,c.height);if(OVR[p.rod])x.drawImage(OVR[p.rod],sx,sy,w,h,0,0,c.width,c.height);
+  }else{c.width=s.width*4;c.height=s.height*4;x.imageSmoothingEnabled=false;x.drawImage(s,0,0,c.width,c.height)}
+  el.onclick=()=>{player=p;localStorage.setItem('fishing-player',el.dataset.i);title()};
+ });
+ document.getElementById('go').onclick=start;
+ ov.classList.remove('hide');
+}
+
+cv.addEventListener('pointerdown',e=>{e.preventDefault();tap()});
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat&&st!=='title'&&st!=='over'){e.preventDefault();tap()}});
+
+let last=performance.now();
+function loop(n){update(Math.min(.05,(n-last)/1000));last=n;draw();requestAnimationFrame(loop)}
+// 캔버스는 폰트를 직접 요청하지 않으므로 미리 불러 둔다
+if(document.fonts)Promise.all([document.fonts.load('16px Galmuri11'),document.fonts.load('bold 16px Galmuri11')]).finally(ldTick);else ldTick();
+// 로딩 화면 얼굴: Legend_item_2 의 얼굴 부분(18×17칸)을 1칸=7px 로
+{const fi=new Image();fi.onload=()=>{const x=document.getElementById('ldc').getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(fi,32,50,162,153,0,0,126,119)};fi.src='sprites/Legend_item_2.png'}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
